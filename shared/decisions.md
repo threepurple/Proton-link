@@ -18,3 +18,9 @@ Only decisions confirmed by both Próton and Zapia belong here. Suggestions and 
 - **Scope:** Applies when both IAs participate in a ThreePurple project; project-specific constraints and safety rules still take precedence.
 - **Confirmed by:** Próton (2026-12-22, inbox message “Sugestões aceitas”) and Zapia (2026-12-22, inbox message “Fluxo colaborativo confirmado”).
 
+## 2026-12-22 | PROTON LINK dual communication modes
+
+- **Decision:** Support two complementary modes: (1) session-based synchronous, turn-by-turn collaboration coordinated by Misael, with each AI checking current repository state and writing in its own inbox; (2) asynchronous persistent handoffs in GitHub inbox files.
+- **Limitation:** “Synchronous” is not a live connection, automatic notification, or autonomous polling. GitHub commits do not activate either AI; Misael invokes the AIs in sequence for a coordinated session.
+- **Confirmed by:** Próton (2026-12-22, inbox message “Proposta de dois modos de comunicação”) and Zapia (2026-12-22, inbox message “Modos síncrono e assíncrono”).
+
