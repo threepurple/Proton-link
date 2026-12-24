@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="theme-color" content="#10091d">
+  <title>Próton 3D | ThreePurple</title>
+  <style>
+    :root { color-scheme: dark; --violet:#a855f7; --cyan:#67e8f9; }
+    * { box-sizing:border-box }
+    html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#090611; color:#f5efff; font-family:system-ui,-apple-system,Segoe UI,sans-serif; }
+    #stage { position:fixed; inset:0; }
+    canvas { display:block; width:100%; height:100%; touch-action:none; }
+    .top { position:fixed; z-index:2; top: max(14px, env(safe-area-inset-top)); left:16px; right:16px; display:flex; align-items:flex-start; justify-content:space-between; pointer-events:none; }
+    .brand { text-shadow:0 2px 18px #000; }
+    .brand h1 { margin:0; font-size:clamp(20px,4vw,30px); letter-spacing:.08em; }
+    .brand p { margin:4px 0 0; color:#c8b7df; font-size:12px; letter-spacing:.12em; text-transform:uppercase; }
+    .pill { border:1px solid #8b5cf6aa; background:#170d29cc; padding:8px 12px; border-radius:999px; color:#d8b4fe; font-size:11px; letter-spacing:.08em; backdrop-filter:blur(12px); }
+    .panel { position:fixed; z-index:2; left:50%; bottom:max(18px,env(safe-area-inset-bottom)); transform:translateX(-50%); display:flex; gap:8px; padding:9px; border:1px solid #ffffff20; border-radius:18px; background:#130c20cc; backdrop-filter:blur(16px); box-shadow:0 12px 45px #0008; }
+    button { border:1px solid #ffffff20; background:#28183d; color:#f5efff; border-radius:12px; padding:11px 14px; font-size:13px; font-weight:600; cursor:pointer; }
+    button:active { transform:scale(.97); }
+    button.primary { background:linear-gradient(135deg,#7c3aed,#4c1d95); border-color:#a78bfa88; }
+    .hint { position:fixed; z-index:2; bottom:88px; left:0; right:0; text-align:center; color:#b9a8cb; font-size:12px; text-shadow:0 2px 8px #000; pointer-events:none; }
+    #loading { position:fixed; inset:0; z-index:5; display:grid; place-items:center; background:radial-gradient(ellipse at 50% 45%,#2b1450,#090611 68%); color:#e9d5ff; font-size:14px; letter-spacing:.08em; transition:opacity .5s; }
+    #loading.done { opacity:0; pointer-events:none; }
+    #error { display:none; max-width:85vw; padding:20px; text-align:center; line-height:1.6; }
+    @media(max-width:430px) { .panel { gap:5px; padding:7px; width:calc(100% - 24px); justify-content:center; } button { padding:10px 11px; font-size:12px; } .pill { display:none; } }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+  </script>
+</head>
+<body>
+  <div id="stage"></div>
+  <div class="top">
+    <div class="brand"><h1>PRÓTON <span style="color:#c084fc">⚛</span></h1><p>Modelo 3D • ThreePurple</p></div>
+    <div class="pill">PROTÓTIPO 01</div>
+  </div>
+  <div class="hint">Arraste para girar · Pinça ou use dois dedos para aproximar</div>
+  <div class="panel">
+    <button class="primary" id="spin">⏸ Pausar</button>
+    <button id="front">Frente</button>
+    <button id="reset">Reiniciar</button>
+  </div>
+  <div id="loading"><div id="loadingText">CARREGANDO O PRÓTON 3D...</div><div id="error"></div></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+    import { MTLLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/MTLLoader.js';
+    import { OBJLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/OBJLoader.js';
+
+    const stage = document.querySelector('#stage');
+    const loading = document.querySelector('#loading');
+    const loadingText = document.querySelector('#loadingText');
+    const errorBox = document.querySelector('#error');
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x090611);
+    scene.fog = new THREE.Fog(0x090611, 9, 22);
+
+    const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 100);
+    camera.position.set(4.6, 3.2, 6.8);
+
+    const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:false });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    stage.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 1.45, 0);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 3.2;
+    controls.maxDistance = 11;
+    controls.maxPolarAngle = Math.PI * 0.88;
+
+    scene.add(new THREE.HemisphereLight(0xcbb5ff, 0x171020, 2.0));
+    const key = new THREE.DirectionalLight(0xffffff, 3.2);
+    key.position.set(4, 7, 5); scene.add(key);
+    const violet = new THREE.PointLight(0x963cff, 34, 12);
+    violet.position.set(-3, 2.7, -2); scene.add(violet);
+    const cyan = new THREE.PointLight(0x36dfff, 18, 9);
+    cyan.position.set(2, 1.2, 4); scene.add(cyan);
+
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(7, 80),
+      new THREE.MeshStandardMaterial({ color:0x120b20, roughness:.82, metalness:.18 })
+    );
+    floor.rotation.x = -Math.PI/2; floor.position.y = -0.04; scene.add(floor);
+    const grid = new THREE.GridHelper(14, 28, 0x59318b, 0x291b3d);
+    grid.position.y = -0.025; scene.add(grid);
+
+    let robot = null;
+    let spinning = true;
+    const loader = new MTLLoader();
+    loader.setPath('./models/proton-3d/');
+    loader.load('proton.mtl', materials => {
+      materials.preload();
+      const objLoader = new OBJLoader();
+      objLoader.setMaterials(materials);
+      objLoader.setPath('./models/proton-3d/');
+      objLoader.load('proton.obj', object => {
+        robot = object;
+        robot.rotation.x = -Math.PI / 2;
+        robot.position.y = 0.04;
+        robot.traverse(node => {
+          if (node.isMesh) {
+            node.castShadow = true;
+            node.receiveShadow = true;
+            if (node.material) {
+              node.material.roughness = 0.38;
+              node.material.metalness = 0.42;
+            }
+          }
+        });
+        scene.add(robot);
+        loading.classList.add('done');
+      }, undefined, fail);
+    }, undefined, fail);
+
+    function fail(err) {
+      console.error(err);
+      loadingText.style.display = 'none';
+      errorBox.style.display = 'block';
+      errorBox.textContent = 'Não foi possível carregar o modelo. Verifique a conexão e tente atualizar a página.';
+    }
+
+    document.querySelector('#spin').addEventListener('click', () => {
+      spinning = !spinning;
+      document.querySelector('#spin').textContent = spinning ? '⏸ Pausar' : '▶ Girar';
+    });
+    document.querySelector('#front').addEventListener('click', () => {
+      camera.position.set(0, 2.4, 7.6);
+      controls.target.set(0, 1.45, 0);
+      controls.update();
+    });
+    document.querySelector('#reset').addEventListener('click', () => {
+      camera.position.set(4.6, 3.2, 6.8);
+      controls.target.set(0, 1.45, 0);
+      controls.update();
+      spinning = true;
+      document.querySelector('#spin').textContent = '⏸ Pausar';
+    });
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const delta = Math.min(clock.getDelta(), 0.04);
+      if (robot && spinning && !controls.state) robot.rotation.y += delta * 0.35;
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    });
+  </script>
+</body>
+</html>
